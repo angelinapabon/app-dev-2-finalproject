@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useShelf } from '../context/ShelfContext'
+import { renderWithProviders, sampleGame } from './utils'
 import ShelfPage from '../pages/ShelfPage'
-import { renderWithProviders } from './utils'
 
 const stored = [
   { id: 1, name: 'Hades', image: null, rating: 4.6, status: 'want' },
@@ -15,7 +16,7 @@ describe('ShelfPage', () => {
   })
 
   it('filters by status and removes a game', async () => {
-    localStorage.setItem('gameshelf:items', JSON.stringify(stored))
+    localStorage.setItem('gameshelf:itemsByUser', JSON.stringify({ testuser: stored }))
     renderWithProviders(<ShelfPage />)
     expect(screen.getByText('Hades')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Finished/ }))

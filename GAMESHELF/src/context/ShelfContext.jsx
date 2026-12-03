@@ -1,40 +1,54 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { useAuth } from './AuthContext'
 
 // ShelfContext: global shelf state shared by GameCard, GameDetailPage and ShelfPage.
 // Items look like { id, name, image, rating, status } where status is want | playing | done.
+// Shelves are stored per user: { alice: [...items], bob: [...items] }.
 const ShelfContext = createContext(null)
-const STORAGE_KEY = 'gameshelf:items'
+const STORAGE_KEY = 'gameshelf:itemsByUser'
 
-function load() {
+function loadAll() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? []
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}
   } catch {
-    return []
+    return {}
   }
 }
 
 export function ShelfProvider({ children }) {
-  const [items, setItems] = useState(load)
+  const { user } = useAuth()
+  const username = user?.username
 
-  // Keep the shelf across refreshes (simple persistence for the MVP).
+  // Every user's shelf, keyed by username.
+  const [shelves, setShelves] = useState(loadAll)
+
+  // Only the logged-in user's shelf is exposed. Logged out = empty shelf.
+  const items = username ? shelves[username] ?? [] : []
+
+  // Keep all shelves across refreshes.
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(shelves))
     } catch {
       /* storage unavailable: ignore */
     }
-  }, [items])
+  }, [shelves])
 
-  // All updates return new arrays/objects (no mutation).
+  // Update only the current user's shelf. Returns new objects (no mutation).
+  const updateItems = (fn) => {
+    if (!username) return
+    setShelves((prev) => ({ ...prev, [username]: fn(prev[username] ?? []) }))
+  }
+
   const addGame = (game) =>
-    setItems((prev) =>
+    updateItems((prev) =>
       prev.some((i) => i.id === game.id)
         ? prev
         : [...prev, { id: game.id, name: game.name, image: game.background_image, rating: game.rating, status: 'want' }]
     )
-  const removeGame = (id) => setItems((prev) => prev.filter((i) => i.id !== id))
+  const removeGame = (id) => updateItems((prev) => prev.filter((i) => i.id !== id))
   const updateStatus = (id, status) =>
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)))
+    updateItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)))
   const isOnShelf = (id) => items.some((i) => i.id === id)
 
   return (
