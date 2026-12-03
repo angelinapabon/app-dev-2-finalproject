@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import Navbar from './components/Navbar'
+import Navbar from '../components/Navbar'
 import { renderWithProviders } from './utils'
 
 describe('Navbar', () => {
